@@ -28,7 +28,7 @@ const LEVELS = [
   { kind:"mix",  iv:820, need:3, chain:12, tol:350, pattern:["tap", "tap", "hold"] },   // 톡 톡 꾹
 ];
 const TOTAL = LEVELS.reduce((s, l) => s + l.need, 0);
-const GRN = "#2AFF7A", MAG = "#FF3DF0", RGB = ["#FF2A2A", "#2AFF6A", "#3A5BFF"], DIM = "#8A8FA0", HOLD_MS = 900, MASH_MS = 520, HOLD_MIN = 800;
+const GRN = "#2AFF7A", MAG = "#FF3DF0", RGB = ["#FF2A2A", "#2AFF6A", "#3A5BFF"], DIM = "#8A8FA0", HOLD_MS = 900, MASH_MS = 520, HOLD_MIN = 800, SOLO_LOCK = 1600;   // SOLO_LOCK: 혼자 누른 사람의 불이 꺼져 있는 시간(ms)
 const TRAVEL = .9;                                   // 물결이 끝에서 가운데까지 가는 시간(초)
 const LEFT = "`12345qwertasdfgzxcvb", RIGHT = "67890-=yuiop[]hjkl;'nm,./";
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
@@ -125,12 +125,16 @@ function startLevel(i) { clearTimers(); li = i; L = LEVELS[i]; rings = []; pend 
 function pair(who, t, d) {
   if (pend && pend.who !== who) { const a = pend.who === "y" ? pend.t : t, b = pend.who === "b" ? pend.t : t, together = d == null || Math.abs(d - pend.d) <= L.tol;
     clearTimeout(pendT); pend = null; return Math.abs(a - b) <= L.tol && together ? good(a, b, d != null) : bad(a, b, d != null); }
-  if (pend) clearTimeout(pendT);                 // 같은 사람이 또 눌렀다: 앞의 것은 버리고 새 걸로 기다린다
-  pend = { who, t, d };
+  // 혼자 박자를 깔아 줄 수 없게: 상대가 받기 전에 같은 사람이 또 누르면 그 사람 불이 꺼진다
+  // (상대 불이 꺼져 있는 동안 누른 건 벌주지 않는다. 상대가 받을 수 없었으니까. 안 그러면 둘이 번갈아 계속 꺼진다.)
+  const partnerOff = now() < lock[who === "y" ? "b" : "y"];
+  if (pend) { clearTimeout(pendT); const wasOff = pend.partnerOff; pend = null; if (d == null && !wasOff && !partnerOff) { lock[who] = now() + SOLO_LOCK; miss(); return; } }
+  pend = { who, t, d, partnerOff };
   // 톡은 내 물결이 상대 점에 닿을 때까지 기다린다. 그 안에 상대가 누르면 (늦었더라도) 두 물결이 실제로 겹치는 자리에 실패 표시가 뜬다.
   // 끝까지 상대가 안 누르면 물결이 닿은 상대 점에 표시가 뜬다.
   const waitMs = d != null ? 1300 : TRAVEL * 2000 - 80;
-  pendT = later(() => { pend = null; if (hv && !hv.res) { hv.res = "bad"; hv.resT = now(); bursts.push({ f: 0, t: now(), good: false }); } miss(); }, waitMs);   // 혼자만 했다: 점 위에는 표시하지 않는다. 꾹이면 막대 가운데에만.
+  // 혼자만 했다: 점 위에는 표시하지 않는다. 꾹이면 막대 가운데에만. 톡이면 누른 사람 불이 잠깐 꺼진다.
+  pendT = later(() => { pend = null; if (partnerOff) return; if (d == null) lock[who] = now() + SOLO_LOCK; if (hv && !hv.res) { hv.res = "bad"; hv.resT = now(); bursts.push({ f: 0, t: now(), good: false }); } miss(); }, waitMs);
 }
 function meet(ty, tb, ok, hold) {
   const gap = Math.abs(ty - tb), x = (hold || ok) ? W / 2 : W / 2 + speed() * (tb - ty) / 2000, at = hold ? now() : Math.max(ty, tb) + TRAVEL * 1000 - gap / 2;
