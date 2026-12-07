@@ -18,23 +18,16 @@
 - 시각은 전부 `performance.now()`(코드의 `now()`) 밀리초다. `Date.now()`나 이벤트 시각과 섞지 않는다.
 - 한 줄 가운데에 `//` 주석을 넣지 않는다. 한 줄에 문장이 여러 개 있는 곳이 많아서 뒤가 통째로 주석이 된다.
 
-## 어디를 고치나
+## 코드가 있는 곳
 
-`index.html` 맨 위 `여기부터 고치는 곳` ~ `고치는 곳 끝` 사이를 먼저 본다. 대부분의 규칙 변경은 여기서 끝난다.
+무엇을 어떻게 바꿀지는 팀이 정한다. 어디를 고쳐도 된다. 아래는 찾기 쉽게 적어 둔 지도다.
 
-| 묶음 | 내용 |
-|---|---|
-| 1 `LEVELS` | 판 구성. `kind`("tap" 톡 / "hold" 꾹 / "mix" + `pattern`), `need` 횟수, `tol` 허용 오차, `chain × iv` 제한 시간 |
-| 2 숫자 | `TRAVEL` 물결 빠르기, `START_TOL`, `HOLD_MIN`, `SOLO_LOCK`(혼자 누르면 불 꺼지는 시간, 0이면 끔), `MASH_*`, `FAIL_RESETS` |
-| 3 색과 소리 | `GRN`, `MAG`, `NOTE_L`, `NOTE_R`. 판을 깰 때 가락은 `PHRASES` |
-| 4 새 규칙 | `extraRule(who, t)` 누를 때마다. `false`를 돌려주면 그 누름은 무시. `onSuccess(n)` 맞을 때마다. `onMiss()` 빗나갈 때마다 |
-
-더 깊이 고칠 때:
-
+- 값: `index.html` 맨 위에 판 구성(`LEVELS`), 시간 값, 색, 음이 모여 있다. 줄마다 설명이 있다.
+- 비어 있는 함수: `extraRule(who, t)` 누를 때마다(`false`를 돌려주면 그 누름은 무시), `onSuccess(n)` 맞을 때마다, `onMiss()` 빗나갈 때마다
 - 판정: `pair()` → `good()` / `bad()` / `miss()` / `fail()`, 판 넘어가기 `win()` / `startLevel()`
 - 누르기: `press(who, t)` / `release(who, t)`
 - 소리: `tone()` / `play()` / `melody()` / `thud()` / `snap()`
-- 그림: `paint()` (맨 아래, 캔버스 2D). 새 표시를 그릴 때는 기존 `laserArc()` / `dot()` / `whiteRing()`을 쓴다
+- 그림: `paint()` (맨 아래, 캔버스 2D). 새 표시를 그릴 때는 기존 `laserArc()` / `dot()` / `whiteRing()`을 쓸 수 있다
 - 상태: `mode`("free" 시작 전 → "play" ↔ "between" → "end"), `li` 판 번호, `rings` 이번 판에서 맞힌 것, `lock.y` / `lock.b` 불이 꺼져 있는 시각
 
 ## 확인하는 법
